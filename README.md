@@ -1,0 +1,128 @@
+# #01 大客流风险识别与预警辅助平台（本地离线版）
+
+面向江岸区重点街区（巴公房子、黎黄陂路）节假日与活动日大客流场景的**纯图片、100% 本地离线**风险识别与预警辅助原型系统。
+
+## 合规与安全红线设计
+
+1. **零人脸识别 / 零身份信息**：系统仅运行人群密度图回归（DM-Count）与纯坐标行人质心提取，不加载任何人脸检测、人脸识别、ReID 或身份比对模块，不输出也不存储任何个人身份特征。
+2. **严格辅助提示与人工复核制**：所有蓝/黄/橙/红预警均明确标注“辅助提示 · 待人工复核”，内置**人工复核确认台账**（支持确认提示 / 转人工现场核查 / 标注误报及留痕备注），系统不作自动定性、不作自动处置。
+3. **100% 本地离线运行**：所有模型权重（`models/`）、前端静态资源（`static/`，无外部 CDN）与演练数据均本地化打包，运行时强制 `ULTRALYTICS_OFFLINE=1`，不向任何第三方云端接口上传图片。
+
+---
+
+## 核心功能一览
+
+- **划定区域实时人数统计（多边形 ROI）**：支持在画布上交互绘制/删除任意多边形监测区、实时修改区域面积（㎡），基于 2D 密度图积分精准计算每个区域人数与密度（人/㎡）。
+- **出入口进出人数统计（虚拟绊线）**：支持自定义出入口检测线与进/出方向；单图模式统计门区缓冲带内外侧人数，连续帧/批量多图模式通过纯坐标匈牙利匹配统计跨帧**进入 / 离开 / 净流入**人数。
+- **高对比人群密度热力图**：基于平滑 2D 密度图与感知增强 TURBO 色带叠加，低密区域透明不遮挡底图，支持透明度滑块、匿名点位与围栏图层独立开关。
+- **蓝 / 黄 / 橙 / 红四级预警（阈值实时可配）**：支持“按密度（人/㎡）”与“按区域人数（人）”双模式，界面即时修改四级阈值（强制校验 `蓝 ≤ 黄 ≤ 橙 ≤ 红`），5ms 内重算全看板状态与区域着色。
+- **未来 10 分钟人数趋势预测**：基于历史观测序列与出入口净流入速率进行阻尼加权趋势拟合，输出未来 +2/+4/+6/+8/+10 分钟预测曲线、置信区间、橙/红参考线及预计触达预警阈值倒计时（ETA）。
+- **导师现场换图即测**：支持一键上传或直接拖拽单张/多张本地图片到画布即刻离线推理，并支持填入公开集真值（GT）实时计算误差百分比。
+
+---
+
+## 硬件与运行环境要求
+
+| 档位 | 硬件配置 | 单图平均处理耗时 | 说明 |
+| :--- | :--- | :---: | :--- |
+| **推荐配置（实测环境）** | Apple Silicon（M1/M2/M3/M4，16GB+ 内存，MPS 加速）或 NVIDIA GPU（≥4GB 显存，CUDA） | **~110–165 ms** | 远低于 1 秒验收线，支持流畅连续帧演练 |
+| **最低配置（纯 CPU）** | x86_64 / ARM64 4 核 CPU，8GB 内存 | ~450–850 ms | 自动回退至 PyTorch CPU 推理，无需独立显卡 |
+| **磁盘空间** | 约 1.5 GB（含 Python 虚拟环境与本地模型权重 `models/` 285 MB） | — | 完整离线运行无额外下载 |
+
+- **操作系统**：macOS 13+ / Linux (Ubuntu 20.04+) / Windows 10+（或任意支持 Docker 的主机）
+- **Python 版本**：Python 3.10 – 3.12
+
+---
+
+## 快速启动（本地一键运行）
+
+### 方式一：直接使用已配置好的本地环境（推荐）
+
+```bash
+cd crowd-risk-guard
+./start.sh
+```
+
+启动后在浏览器访问：**`http://127.0.0.1:8010`**（默认端口 `8010`，可通过 `PORT=8080 ./start.sh` 修改）。
+
+### 方式二：从零创建离线 Python 环境
+
+```bash
+cd crowd-risk-guard
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+./start.sh
+```
+
+> **离线迁移说明**：将整个 `crowd-risk-guard/` 目录（含 `models/DM-Count_QNRF.pth`、`models/DM-Count_SHB.pth`、`models/DM-Count_SHA.pth`、`models/yolo11m.pt` 及 `sample_data/`）拷贝至内网/断网机器即可直接运行，**无需联网下载任何模型或前端资源**。
+
+### 方式三：Docker 本地镜像部署
+
+```bash
+cd crowd-risk-guard
+docker build -t crowd-risk-guard:local .
+docker run --rm -p 8010:8010 --network host crowd-risk-guard:local
+```
+
+（断网验收时可使用 `docker save crowd-risk-guard:local -o crowd-risk-guard.tar` 导出离线镜像包。）
+
+---
+
+## 自测与验收命令
+
+```bash
+# 1. 运行端到端自动化验收测试（准确率 ≤10%、单图耗时 ≤1s、四级阈值、越线统计、趋势预测、合规红线）
+cd crowd-risk-guard
+.venv/bin/pytest -v
+
+# 2. 复现公开数据集大样本精度与速度基准评测（需 data_cache/ 中的原始公开集）
+.venv/bin/python scripts/benchmark.py
+```
+
+---
+
+## 目录结构
+
+```text
+crowd-risk-guard/
+├── app/
+│   ├── engine.py            # 离线视觉引擎（DM-Count 密度图、ROI 积分、热力图、匿名越线、10 分钟趋势）
+│   └── main.py              # FastAPI 离线服务（分析、毫秒重算、场景接口、人工复核台账）
+├── static/                  # 100% 本地前端看板（无任何外链/CDN）
+│   ├── index.html
+│   ├── styles.css
+│   └── app.js
+├── models/                  # 本地离线权重（DM-Count QNRF/SHB/SHA + YOLO11m）
+├── sample_data/             # 精选公开数据集演练样例与 manifest.json
+├── deliverables/
+│   ├── 一页说明_模型许可证与准确率自测.md
+│   └── screenshots/         # 5 张关键验收截图
+├── tests/test_api.py        # 端到端自动化验证测试
+├── scripts/benchmark.py     # 公开数据集精度与速度基准脚本
+├── start.sh                 # 一键离线启动脚本
+├── requirements.txt         # Python 依赖清单
+└── Dockerfile               # 本地容器镜像构建文件
+```
+
+---
+
+## 一页交付说明与 5 张关键截图
+
+- 📄 **一页说明（模型、许可证、准确率自测结果与 5 分钟演示脚本）**：[`deliverables/一页说明_模型许可证与准确率自测.md`](deliverables/一页说明_模型许可证与准确率自测.md)
+- 🎞️ **10 秒公开数据集连续测试视频**：[`deliverables/test_crowd_10s_cuhk_mall.mp4`](deliverables/test_crowd_10s_cuhk_mall.mp4)
+- 📦 **首次拉取本仓库下载本地离线权重**：`./scripts/download_models.sh`（完成后即可断网 100% 离线运行）
+
+### 关键界面截图
+
+| 1. 街景大客流热力图与双区域计数（误差 4.5% / 170ms） | 2. 四级阈值实时调整触发红色预警 |
+| :---: | :---: |
+| ![图1](deliverables/screenshots/01_bagong_street_orange_heatmap.png) | ![图2](deliverables/screenshots/02_threshold_reconfig_red_alert.png) |
+
+| 3. 连续时序出入口进出统计与未来 10 分钟趋势预测 | 4. 500+ 人极密压力测试（误差 0.66% / 142ms） |
+| :---: | :---: |
+| ![图3](deliverables/screenshots/03_lihuangpi_sequence_gate_forecast.png) | ![图4](deliverables/screenshots/04_dense_crowd_stress_test.png) |
+
+**5. 人工复核确认台账与合规红线保障**：
+
+![图5](deliverables/screenshots/05_human_review_compliance_audit.png)

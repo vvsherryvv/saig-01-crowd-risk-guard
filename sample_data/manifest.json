@@ -1,0 +1,315 @@
+{
+  "scenarios": [
+    {
+      "id": "bagong_plaza",
+      "name": "巴公房子·历史街区广场（街景四级演练）",
+      "dataset": "ShanghaiTech Part B (公开数据集 · BSD-2-Clause)",
+      "recommended_model": "dm_shb",
+      "default_zones": [
+        {
+          "id": "z1",
+          "name": "巴公房子核心打卡区",
+          "area_m2": 38.0,
+          "points": [
+            [
+              0.03,
+              0.01
+            ],
+            [
+              0.54,
+              0.01
+            ],
+            [
+              0.56,
+              0.94
+            ],
+            [
+              0.03,
+              0.94
+            ]
+          ]
+        },
+        {
+          "id": "z2",
+          "name": "街角分流缓冲通道",
+          "area_m2": 38.0,
+          "points": [
+            [
+              0.56,
+              0.01
+            ],
+            [
+              0.97,
+              0.01
+            ],
+            [
+              0.97,
+              0.94
+            ],
+            [
+              0.58,
+              0.94
+            ]
+          ]
+        }
+      ],
+      "default_gates": [
+        {
+          "id": "g1",
+          "name": "广场主入口检测线",
+          "p1": [
+            0.54,
+            0.14
+          ],
+          "p2": [
+            0.57,
+            0.86
+          ],
+          "in_side": "left"
+        }
+      ],
+      "frames": [
+        {
+          "id": "shb_1",
+          "title": "平峰常态（蓝色） · IMG_1.jpg",
+          "file": "shb_1_IMG_1.jpg",
+          "dataset": "ShanghaiTech Part B (BSD-2-Clause)",
+          "ground_truth": 23,
+          "recommended_model": "dm_shb",
+          "timestamp_offset_min": 0
+        },
+        {
+          "id": "shb_2",
+          "title": "午后客流上升（黄色） · IMG_102.jpg",
+          "file": "shb_2_IMG_102.jpg",
+          "dataset": "ShanghaiTech Part B (BSD-2-Clause)",
+          "ground_truth": 70,
+          "recommended_model": "dm_shb",
+          "timestamp_offset_min": 2
+        },
+        {
+          "id": "shb_3",
+          "title": "节假日聚集（橙色） · IMG_10.jpg",
+          "file": "shb_3_IMG_10.jpg",
+          "dataset": "ShanghaiTech Part B (BSD-2-Clause)",
+          "ground_truth": 181,
+          "recommended_model": "dm_shb",
+          "timestamp_offset_min": 4
+        },
+        {
+          "id": "shb_4",
+          "title": "高峰临界拥挤（红色） · IMG_105.jpg",
+          "file": "shb_4_IMG_105.jpg",
+          "dataset": "ShanghaiTech Part B (BSD-2-Clause)",
+          "ground_truth": 228,
+          "recommended_model": "dm_shb",
+          "timestamp_offset_min": 6
+        },
+        {
+          "id": "shb_5",
+          "title": "极端大客流压力（红色） · IMG_109.jpg",
+          "file": "shb_5_IMG_109.jpg",
+          "dataset": "ShanghaiTech Part B (BSD-2-Clause)",
+          "ground_truth": 316,
+          "recommended_model": "dm_shb",
+          "timestamp_offset_min": 8
+        }
+      ]
+    },
+    {
+      "id": "lihuangpi_gate",
+      "name": "黎黄陂路·主通道连续时序与出入口监测",
+      "dataset": "CUHK Mall Dataset (公开数据集 · 学术研究许可)",
+      "recommended_model": "dm_qnrf",
+      "default_zones": [
+        {
+          "id": "z1",
+          "name": "黎黄陂路中段步行区",
+          "area_m2": 18.0,
+          "points": [
+            [
+              0.08,
+              0.14
+            ],
+            [
+              0.92,
+              0.14
+            ],
+            [
+              0.95,
+              0.94
+            ],
+            [
+              0.05,
+              0.94
+            ]
+          ]
+        }
+      ],
+      "default_gates": [
+        {
+          "id": "g1",
+          "name": "南入口主通道绊线",
+          "p1": [
+            0.12,
+            0.56
+          ],
+          "p2": [
+            0.9,
+            0.56
+          ],
+          "in_side": "up"
+        }
+      ],
+      "frames": [
+        {
+          "id": "mall_1",
+          "title": "T+00min · 帧 #0596",
+          "file": "mall_1_seq_000596.jpg",
+          "dataset": "CUHK Mall Dataset (公开数据集 · Academic Research)",
+          "ground_truth": 25,
+          "recommended_model": "dm_qnrf",
+          "timestamp_offset_min": 0
+        },
+        {
+          "id": "mall_2",
+          "title": "T+02min · 帧 #0599",
+          "file": "mall_2_seq_000599.jpg",
+          "dataset": "CUHK Mall Dataset (公开数据集 · Academic Research)",
+          "ground_truth": 22,
+          "recommended_model": "dm_qnrf",
+          "timestamp_offset_min": 2
+        },
+        {
+          "id": "mall_3",
+          "title": "T+04min · 帧 #0602",
+          "file": "mall_3_seq_000602.jpg",
+          "dataset": "CUHK Mall Dataset (公开数据集 · Academic Research)",
+          "ground_truth": 25,
+          "recommended_model": "dm_qnrf",
+          "timestamp_offset_min": 4
+        },
+        {
+          "id": "mall_4",
+          "title": "T+06min · 帧 #0605",
+          "file": "mall_4_seq_000605.jpg",
+          "dataset": "CUHK Mall Dataset (公开数据集 · Academic Research)",
+          "ground_truth": 30,
+          "recommended_model": "dm_qnrf",
+          "timestamp_offset_min": 6
+        },
+        {
+          "id": "mall_5",
+          "title": "T+08min · 帧 #0608",
+          "file": "mall_5_seq_000608.jpg",
+          "dataset": "CUHK Mall Dataset (公开数据集 · Academic Research)",
+          "ground_truth": 36,
+          "recommended_model": "dm_qnrf",
+          "timestamp_offset_min": 8
+        },
+        {
+          "id": "mall_6",
+          "title": "T+10min · 帧 #0611",
+          "file": "mall_6_seq_000611.jpg",
+          "dataset": "CUHK Mall Dataset (公开数据集 · Academic Research)",
+          "ground_truth": 41,
+          "recommended_model": "dm_qnrf",
+          "timestamp_offset_min": 10
+        },
+        {
+          "id": "mall_7",
+          "title": "T+12min · 帧 #0614",
+          "file": "mall_7_seq_000614.jpg",
+          "dataset": "CUHK Mall Dataset (公开数据集 · Academic Research)",
+          "ground_truth": 45,
+          "recommended_model": "dm_qnrf",
+          "timestamp_offset_min": 12
+        },
+        {
+          "id": "mall_8",
+          "title": "T+14min · 帧 #0617",
+          "file": "mall_8_seq_000617.jpg",
+          "dataset": "CUHK Mall Dataset (公开数据集 · Academic Research)",
+          "ground_truth": 45,
+          "recommended_model": "dm_qnrf",
+          "timestamp_offset_min": 14
+        }
+      ]
+    },
+    {
+      "id": "event_dense",
+      "name": "活动日·高密人群极限压力测试",
+      "dataset": "ShanghaiTech Part A (公开数据集 · BSD-2-Clause)",
+      "recommended_model": "dm_qnrf",
+      "default_zones": [
+        {
+          "id": "z1",
+          "name": "核心活动广场全域",
+          "area_m2": 120.0,
+          "points": [
+            [
+              0.04,
+              0.08
+            ],
+            [
+              0.96,
+              0.08
+            ],
+            [
+              0.96,
+              0.94
+            ],
+            [
+              0.04,
+              0.94
+            ]
+          ]
+        }
+      ],
+      "default_gates": [
+        {
+          "id": "g1",
+          "name": "疏散通道检测线",
+          "p1": [
+            0.15,
+            0.72
+          ],
+          "p2": [
+            0.85,
+            0.72
+          ],
+          "in_side": "up"
+        }
+      ],
+      "frames": [
+        {
+          "id": "sha_1",
+          "title": "大型活动聚集（中密） · IMG_102.jpg",
+          "file": "sha_1_IMG_102.jpg",
+          "dataset": "ShanghaiTech Part A (BSD-2-Clause)",
+          "ground_truth": 223,
+          "recommended_model": "dm_qnrf",
+          "timestamp_offset_min": 0
+        },
+        {
+          "id": "sha_2",
+          "title": "核心区高密堆积（高密） · IMG_10.jpg",
+          "file": "sha_2_IMG_10.jpg",
+          "dataset": "ShanghaiTech Part A (BSD-2-Clause)",
+          "ground_truth": 502,
+          "recommended_model": "dm_qnrf",
+          "timestamp_offset_min": 2
+        },
+        {
+          "id": "sha_3",
+          "title": "极限峰值压力（极密） · IMG_13.jpg",
+          "file": "sha_3_IMG_13.jpg",
+          "dataset": "ShanghaiTech Part A (BSD-2-Clause)",
+          "ground_truth": 584,
+          "recommended_model": "dm_qnrf",
+          "timestamp_offset_min": 4
+        }
+      ]
+    }
+  ]
+}
