@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+  <link rel="icon" href="data:,">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>大客流拥挤预警看板 · #01</title>
@@ -30,17 +31,29 @@
         <option value="dm_sha">大型集会超密人群</option>
       </select>
       <input type="file" id="imageUpload" accept="image/*,video/*" multiple hidden />
-      <button class="btn primary big" id="uploadBtn">📤 上传照片 / 10秒视频测试</button>
+      <button class="btn primary big" id="uploadBtn">📤 上传照片 / 视频测试</button>
     </div>
   </header>
 
   <section class="guide-strip">
+    <div class="weather-bar">
+      <label>天气模式
+        <select id="weather">
+          <option value="off">原图</option>
+          <option value="rain">雨雾 · 对比度恢复</option>
+          <option value="snow">大雪 · 抑制细碎纹理</option>
+        </select>
+      </label>
+      <span id="comparison" aria-live="polite"></span>
+      <span>视频取前 30 秒 · 每秒 2 帧</span>
+      <button hidden class="btn sm" id="saveFrames">导出逐帧 CSV</button>
+    </div>
     <div class="guide-box">
       <div class="guide-step">
         <div class="step-num">1</div>
         <div class="step-text">
           <strong>选一张图，或直接把照片拖进画面</strong>
-          <span>支持单张现场图、多张连续图或 10 秒短视频</span>
+          <span>支持单张现场图、多张连续图或 本地视频</span>
         </div>
       </div>
       <div class="guide-step">

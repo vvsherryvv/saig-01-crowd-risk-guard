@@ -268,3 +268,11 @@ details.adv-box[open] summary { margin-bottom: 9px; color: #e2e8f0; }
 .review-item strong { color: #fff; }
 .gt-input-bar { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .gt-input-bar input { width: 72px; text-align: center; }
+
+.weather-bar { display:flex; align-items:center; gap:10px 18px; flex-wrap:wrap;
+  margin-bottom:10px; padding:10px 14px; font-size:13px; color:#aac0d9;
+  background:#102338; border:1px solid #274560; border-radius:10px; }
+.weather-bar label { cursor:pointer; font-weight:650; color:#7ce4ef; }
+.weather-bar input { accent-color:#2dd4bf; vertical-align:middle; }
+#comparison { flex:1; min-width:240px; color:#e1eefb; }
+#saveFrames[hidden] { display:none; }

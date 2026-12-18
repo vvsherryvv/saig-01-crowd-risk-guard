@@ -98,7 +98,23 @@
       if (files.length > 0) handleUploadedFiles(files);
     });
 
+    $("saveFrames").onclick = () => {
+      const csv = ["秒,原图人数,输出人数,耗时ms", ...rows].join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\uFEFF", csv], {type:"text/csv"}));
+      a.download = "frames.csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    $("weather").onchange = async () => {
+      $("saveFrames").hidden = true;
+      state.history = [];
+      state.prevPoints = null;
+      state.sessionGateTotals = {in:0, out:0};
+      await rerunCurrentImage();
+    };
     $("modelSelect").addEventListener("change", async (e) => {
+      $("saveFrames").hidden = true;
       state.modelId = e.target.value;
       await rerunCurrentImage();
     });
@@ -174,6 +190,8 @@
     stopSequencePlay();
     const sc = state.scenarios.find((s) => s.id === scenarioId);
     if (!sc) return;
+    $("weather").value = sc.id === "snow" ? "snow" : sc.id === "weather" ? "rain" : "off";
+    $("saveFrames").hidden = true;
     state.currentScenario = sc;
     state.currentFrameIdx = 0;
     state.zones = JSON.parse(JSON.stringify(sc.default_zones || []));
@@ -202,7 +220,10 @@
     state.currentScenario.frames.forEach((fr, idx) => {
       const el = document.createElement("button");
       el.className = "frame-chip" + (idx === state.currentFrameIdx ? " active" : "");
-      el.innerHTML = `${fr.title}<small>公开集真值 GT: ${fr.ground_truth} 人</small>`;
+      el.textContent = fr.title;
+      const note = document.createElement("small");
+      note.textContent = fr.ground_truth == null ? "仅供演练，请人工复核" : `标注人数 ${fr.ground_truth} 人`;
+      el.appendChild(note);
       el.addEventListener("click", () => {
         stopSequencePlay();
         loadScenarioFrame(idx, false);
@@ -272,46 +293,54 @@
   }
 
   // Extract sequential JPEG image frames from a local video purely in-browser (backend remains image-only)
-  async function extractFramesFromVideo(videoFile, maxFrames = 12) {
-    const url = URL.createObjectURL(videoFile);
+  let rows = [];
+  async function extractFramesFromVideo(file) {
     const video = document.createElement("video");
-    video.src = url;
+    const url = URL.createObjectURL(file);
     video.muted = true;
     video.playsInline = true;
-    await new Promise((res, rej) => {
-      video.onloadedmetadata = res;
-      video.onerror = () => rej(new Error("无法解码本地视频文件"));
-    });
-    const dur = Math.max(0.5, video.duration || 10);
-    const count = Math.min(maxFrames, Math.max(2, Math.round(dur)));
-    const tmp = document.createElement("canvas");
-    tmp.width = video.videoWidth;
-    tmp.height = video.videoHeight;
-    const tctx = tmp.getContext("2d");
-    const frames = [];
-    for (let i = 0; i < count; i++) {
-      const t = Math.min(dur - 0.05, (i / Math.max(1, count - 1)) * (dur - 0.05));
-      await new Promise((res) => {
-        video.onseeked = res;
-        video.currentTime = t;
+    function waitFor(event, start) {
+      return new Promise((resolve, reject) => {
+        const fail = () => { clearTimeout(timer); reject(new Error("视频解码失败，请尝试 H.264 MP4")); };
+        const timer = setTimeout(fail, 15000);
+        video.onerror = fail;
+        video[event] = () => { clearTimeout(timer); resolve(); };
+        start();
       });
-      tctx.drawImage(video, 0, 0, tmp.width, tmp.height);
-      const blob = await new Promise((res) => tmp.toBlob(res, "image/jpeg", 0.92));
-      frames.push(new File([blob], `${videoFile.name}_t${t.toFixed(1)}s.jpg`, { type: "image/jpeg" }));
     }
-    URL.revokeObjectURL(url);
-    return frames;
+    try {
+      await waitFor("onloadedmetadata", () => { video.src = url; });
+      if (!Number.isFinite(video.duration) || !video.videoWidth) throw new Error("无法读取视频时长或尺寸");
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(1, 1920 / Math.max(video.videoWidth, video.videoHeight));
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      const frames = [];
+      for (let t = 0; t < Math.min(30, video.duration); t += 0.5) {
+        await waitFor("onseeked", () => { video.currentTime = t; });
+        canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
+        if (!blob) throw new Error("无法生成视频帧");
+        const frame = new File([blob], file.name + "_" + t.toFixed(1) + "s.jpg", {type:"image/jpeg"});
+        frame.videoTime = t;
+        frames.push(frame);
+      }
+      if (!frames.length) throw new Error("视频为空");
+      return frames;
+    } finally { URL.revokeObjectURL(url); }
   }
 
-  // --- Uploaded Images (Single, Multi-Frame, or Local Video Frame-Extraction) ---
   async function handleUploadedFiles(files) {
     stopSequencePlay();
+    rows = [];
+    $("saveFrames").hidden = true;
     const videoFile = files.find((f) => f.type.startsWith("video/"));
     if (videoFile) {
+      $("comparison").textContent = "正在读取本地视频…";
       $("loadingOverlay").textContent = "🎞️ 正在本地抽帧为连续图片序列...";
       $("loadingOverlay").classList.add("visible");
       try {
-        files = await extractFramesFromVideo(videoFile, 10);
+        files = await extractFramesFromVideo(videoFile);
       } catch (err) {
         alert(err.message);
         $("loadingOverlay").classList.remove("visible");
@@ -321,7 +350,7 @@
       $("loadingOverlay").textContent = "⚡ 本地模型离线推理中...";
     }
     // Sort by filename so multi-frame sequence plays in order
-    files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    if (!videoFile) files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     if (files.length === 1) {
       const f = files[0];
       state.currentUploadedFile = f;
@@ -351,9 +380,9 @@
         const url = URL.createObjectURL(f);
         await loadImageToCanvas(url);
         URL.revokeObjectURL(url);
-        await runAnalyze({ file: f, tOffsetMin: i * 2 });
+        await runAnalyze({ file: f, tOffsetMin: videoFile ? i / 120 : i * 2 });
         if (i < files.length - 1) {
-          await new Promise((r) => setTimeout(r, 450));
+          await new Promise((r) => setTimeout(r, videoFile ? 0 : 450));
         }
       }
     }
@@ -375,6 +404,9 @@
       if (file) fd.append("file", file);
       if (sampleFile) fd.append("sample_file", sampleFile);
       fd.append("model_id", state.modelId);
+      fd.append("weather", String($("weather").value !== "off"));
+      fd.append("snow", String($("weather").value === "snow"));
+      if (tOffsetMin !== null) fd.append("frame_min", String(tOffsetMin));
       fd.append("metric_mode", state.metricMode);
       fd.append("zones_json", JSON.stringify(state.zones));
       fd.append("gates_json", JSON.stringify(state.gates));
@@ -389,10 +421,20 @@
         throw new Error(err.detail || "分析失败");
       }
       const data = await res.json();
+      const compare = $("weather").value !== "off";
+      const before = [data.baseline], after = [data.total_count];
+      const result = compare ? `原图 ${before} 人 → 增强 ${after} 人` : "清晰图建议关闭增强";
+      $("comparison").textContent = result + " · " + data.timing.total_ms + " ms";
+      if (file && file.videoTime != null && rows.length === file.videoTime * 2) {
+        rows.push([file.videoTime, ...before, ...after, data.timing.total_ms].join(","));
+        $("saveFrames").hidden = false;
+        $("comparison").textContent += " · " + file.videoTime + " 秒";
+      }
+
 
       // Update sequence state
       const tVal = tOffsetMin !== null ? tOffsetMin : state.history.length * 2;
-      state.history.push({ t_min: tVal, count: data.total_count, label: `T+${tVal}m` });
+      state.history.push({ t_min: tVal, count: data.total_count, label: file?.videoTime != null ? file.videoTime + "s" : `T+${tVal}m` });
       if (state.history.length > 20) state.history.shift();
 
       if (data.gates && data.gates.length > 0) {

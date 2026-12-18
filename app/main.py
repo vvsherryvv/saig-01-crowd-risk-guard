@@ -50,6 +50,10 @@ def _save_reviews(items: list[dict[str, Any]]) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     engine.warmup()
+    demo = SAMPLE_DIR / "ai_rain.jpg"
+    if demo.is_file():
+        with Image.open(demo) as image:
+            engine.analyze_image(image, weather=True, model_id="dm_shb", gates=[{"id": "warm", "p1": [0, 0], "p2": [1, 1]}])
     yield
 
 
@@ -131,6 +135,9 @@ def _validate_thresholds(th: dict[str, Any]) -> dict[str, float]:
 async def analyze_image(
     file: UploadFile | None = File(default=None),
     sample_file: str | None = Form(default=None),
+    weather: bool = Form(False),
+    snow: bool = Form(False),
+    frame_min: float | None = Form(None),
     model_id: str = Form(default="dm_qnrf"),
     metric_mode: str = Form(default="density"),
     zones_json: str | None = Form(default=None),
@@ -174,7 +181,7 @@ async def analyze_image(
 
     result = engine.analyze_image(
         img=img,
-        model_id=model_id,
+        model_id=model_id, weather=weather, snow=snow, frame_min=frame_min,
         zones=zones,
         gates=gates,
         thresholds=thresholds,

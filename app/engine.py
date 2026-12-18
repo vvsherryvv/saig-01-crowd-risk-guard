@@ -278,7 +278,9 @@ def forecast_10min(
         if "t_min" in item and "count" in item:
             pts.append((float(item["t_min"]), float(item["count"])))
 
-    if len(pts) >= 2:
+    # Avoid projecting second-scale detection noise across ten minutes.
+    short_clip = len(pts) >= 2 and 0 < pts[-1][0] - pts[0][0] < 1
+    if len(pts) >= 2 and not short_clip:
         mode = "timeseries_fit"
         xs = np.array([p[0] for p in pts], dtype=np.float64)
         ys = np.array([p[1] for p in pts], dtype=np.float64)
@@ -303,7 +305,7 @@ def forecast_10min(
     else:
         mode = "single_frame_estimate"
         # Conservative drift estimate from single frame + gate flow
-        slope = float(gate_net_flow) * 0.4
+        slope = 0.0 if short_clip else float(gate_net_flow) * 0.4
         resid_std = max(current_count * 0.08, 2.5)
         t_now = float(pts[-1][0]) if pts else 0.0
         base_val = float(current_count)
@@ -362,6 +364,9 @@ def forecast_10min(
     else:
         summary = f"未来 10 分钟预计维持{trend_label}（约 {points[-1]['pred_count']:.0f} 人），请结合现场人工复核判断。"
 
+    if short_clip:
+        trend_label = "样本时长不足"
+        summary = "观测不足 1 分钟，暂以当前人数作为基线，不推算增长速度。"
     return {
         "mode": mode,
         "slope_per_min": round(slope, 2),
@@ -588,6 +593,9 @@ class CrowdRiskEngine:
         prev_points: list[list[float]] | None = None,
         history: list[dict[str, Any]] | None = None,
         enable_gate_tracker: bool = True,
+        weather: bool = False,
+        snow: bool = False,
+        frame_min: float | None = None,
         ground_truth: int | None = None,
     ) -> dict[str, Any]:
         """Run full offline inference + ROI/gate/heatmap/alert/forecast pipeline."""
@@ -597,6 +605,19 @@ class CrowdRiskEngine:
 
         dm = self.get_dm_model(model_id)
         dmap, dm_ms = self._run_dm(dm, rgb)
+        baseline = float(dmap.sum())
+        if weather or snow:
+            # Avoid amplifying flakes and bright pavement with contrast stretching.
+            if not snow:
+                from .weather import restore
+                rgb = restore(rgb)
+            limit = 800 if snow else 1280
+            recovered, extra = self._run_dm(dm, rgb, max_side=limit)
+            flipped, flip_ms = self._run_dm(
+                dm, rgb.transpose(Image.Transpose.FLIP_LEFT_RIGHT), max_side=limit
+            )
+            dmap = (recovered + flipped[:, ::-1]) * 0.5
+            dm_ms += extra + flip_ms
         total_count = float(dmap.sum())
 
         yolo_ms = 0.0
@@ -626,6 +647,8 @@ class CrowdRiskEngine:
         )
         self._put_cache(cached)
 
+        if frame_min is not None:
+            history = [*(history or []), {"t_min": frame_min, "count": round(total_count, 1)}]
         payload = self.build_metrics(
             cached=cached,
             zones=zones,
@@ -636,6 +659,7 @@ class CrowdRiskEngine:
             history=history,
             ground_truth=ground_truth,
         )
+        payload["baseline"] = round(baseline, 1)
         payload["timing"] = {
             "dm_ms": round(dm_ms, 1),
             "tracker_ms": round(yolo_ms, 1),
@@ -672,7 +696,7 @@ class CrowdRiskEngine:
 
         # Append current frame to history copy if not already last point
         hist = list(history or [])
-        if not hist or abs(float(hist[-1].get("count", -1)) - cached.total_count) > 1e-3:
+        if not hist or abs(float(hist[-1].get("count", -1)) - round(cached.total_count, 1)) > 1e-3:
             next_t = float(hist[-1]["t_min"]) + 2.0 if hist and "t_min" in hist[-1] else 0.0
             hist.append({"t_min": next_t, "count": round(cached.total_count, 1)})
 

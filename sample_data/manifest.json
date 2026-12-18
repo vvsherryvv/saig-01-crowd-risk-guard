@@ -310,6 +310,170 @@
           "timestamp_offset_min": 4
         }
       ]
+    },
+    {
+      "id": "weather",
+      "name": "暴雨街区 · 低能见度测试",
+      "dataset": "AI 合成 · 无标注",
+      "recommended_model": "dm_shb",
+      "default_zones": [
+        {
+          "id": "z1",
+          "name": "雨中广场西侧",
+          "area_m2": 38.0,
+          "points": [
+            [
+              0.03,
+              0.01
+            ],
+            [
+              0.54,
+              0.01
+            ],
+            [
+              0.56,
+              0.94
+            ],
+            [
+              0.03,
+              0.94
+            ]
+          ]
+        },
+        {
+          "id": "z2",
+          "name": "雨中广场东侧",
+          "area_m2": 38.0,
+          "points": [
+            [
+              0.56,
+              0.01
+            ],
+            [
+              0.97,
+              0.01
+            ],
+            [
+              0.97,
+              0.94
+            ],
+            [
+              0.58,
+              0.94
+            ]
+          ]
+        }
+      ],
+      "default_gates": [
+        {
+          "id": "g1",
+          "name": "广场主入口检测线",
+          "p1": [
+            0.54,
+            0.14
+          ],
+          "p2": [
+            0.57,
+            0.86
+          ],
+          "in_side": "left"
+        }
+      ],
+      "frames": [
+        {
+          "id": "rain",
+          "title": "雨中街区 · AI 合成 / 无标注",
+          "file": "ai_rain.jpg",
+          "source": "AI 生成",
+          "dataset": "AI 生成",
+          "timestamp_offset_min": 0,
+          "ground_truth": null
+        }
+      ]
+    },
+    {
+      "id": "snow",
+      "name": "大雪步行街 · 人群密度",
+      "dataset": "AI 合成 · 无标注",
+      "recommended_model": "dm_qnrf",
+      "default_zones": [
+        {
+          "id": "z1",
+          "name": "雪中步行街远段",
+          "area_m2": 80,
+          "points": [
+            [
+              0.08,
+              0.04
+            ],
+            [
+              0.23,
+              0.04
+            ],
+            [
+              0.81,
+              0.46
+            ],
+            [
+              0.1,
+              0.46
+            ]
+          ]
+        },
+        {
+          "id": "z2",
+          "name": "雪中步行街近段",
+          "area_m2": 65,
+          "points": [
+            [
+              0.1,
+              0.46
+            ],
+            [
+              0.81,
+              0.46
+            ],
+            [
+              0.995,
+              0.57
+            ],
+            [
+              0.995,
+              0.99
+            ],
+            [
+              0.1,
+              0.99
+            ]
+          ]
+        }
+      ],
+      "default_gates": [
+        {
+          "id": "g1",
+          "name": "步行街分段线",
+          "p1": [
+            0.1,
+            0.46
+          ],
+          "p2": [
+            0.81,
+            0.46
+          ],
+          "in_side": "up"
+        }
+      ],
+      "frames": [
+        {
+          "id": "snow",
+          "title": "大雪演练 · AI 合成 / 无标注",
+          "file": "ai_snow.png",
+          "source": "AI 生成",
+          "dataset": "AI 生成",
+          "timestamp_offset_min": 0,
+          "ground_truth": null
+        }
+      ]
     }
   ]
 }
