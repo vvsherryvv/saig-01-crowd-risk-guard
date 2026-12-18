@@ -267,7 +267,7 @@
       clearTimeout(state.playTimer);
       state.playTimer = null;
     }
-    $("playSeqBtn").textContent = "▶ 演练连续时序";
+    $("playSeqBtn").textContent = "▶ 自动演示人流变化";
     $("playSeqBtn").classList.remove("danger");
   }
 
