@@ -1,7 +1,7 @@
 from PIL import Image
 import numpy as np
 from scripts.benchmark import load_shanghai_samples
-from app.engine import CrowdRiskEngine
+from backend.app.services.crowd import CrowdRiskEngine
 
 engine = CrowdRiskEngine()
 samples = load_shanghai_samples("B", 30)

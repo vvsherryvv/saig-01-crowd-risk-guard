@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <link rel="icon" href="data:,">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>大客流拥挤预警看板 · #01</title>
+  <link rel="stylesheet" href="/static/src/styles/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">警</div>
+      <div>
+        <h1>大客流拥挤预警看板 <span style="color:#38bdf8;font-size:13px;">#01</span></h1>
+        <div class="brand-sub">巴公房子 · 黎黄陂路人流监控（提前发现哪里快挤满）</div>
+      </div>
+    </div>
+
+    <div class="compliance-strip">
+      <span class="pill" id="offlinePill">🔒 本地离线（不传云端）</span>
+      <span class="pill">🚫 不识别人脸和身份</span>
+      <span class="pill warn">👮 仅作提醒 · 需人工确认</span>
+      <span class="pill info tabular" id="devicePill" style="display:none;"></span>
+    </div>
+
+    <div class="quick-hint"><b>3步上手</b><span>① 点下方样图或上传照片</span><span>② 看热力图（越红越挤）</span><span>③ 改右侧数字立刻调预警线</span></div>
+
+    <div class="top-actions">
+      <select id="modelSelect" title="根据画面场景切换算法">
+        <option value="dm_qnrf">通用场景（推荐）</option>
+        <option value="dm_shb">步行街街景专精</option>
+        <option value="dm_sha">大型集会超密人群</option>
+      </select>
+      <input type="file" id="imageUpload" accept="image/*,video/*" multiple hidden />
+      <button class="btn primary big" id="uploadBtn">📤 上传照片 / 视频测试</button>
+    </div>
+  </header>
+
+  <section class="guide-strip">
+    <div class="weather-bar">
+      <label>天气模式
+        <select id="weather">
+          <option value="off">原图</option>
+          <option value="rain">雨雾 · 对比度恢复</option>
+          <option value="snow">大雪 · 抑制细碎纹理</option>
+        </select>
+      </label>
+      <span id="comparison" aria-live="polite"></span>
+      <span>视频取前 30 秒 · 每秒 2 帧</span>
+      <button hidden class="btn sm" id="saveFrames">导出逐帧 CSV</button>
+    </div>
+    <div class="guide-box">
+      <div class="guide-step">
+        <div class="step-num">1</div>
+        <div class="step-text">
+          <strong>选一张图，或直接把照片拖进画面</strong>
+          <span>支持单张现场图、多张连续图或 本地视频</span>
+        </div>
+      </div>
+      <div class="guide-step">
+        <div class="step-num">2</div>
+        <div class="step-text">
+          <strong>一眼看懂哪里挤（越红越挤）</strong>
+          <span>点“演练人流变化”自动算进出人数与未来 10 分钟趋势</span>
+        </div>
+      </div>
+      <div class="guide-step">
+        <div class="step-num">3</div>
+        <div class="step-text">
+          <strong>改数字即可调预警线，最后人工点确认</strong>
+          <span>修改蓝/黄/橙/红数值立刻变色，系统绝不自动处置</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="layout">
+    <!-- Left Column -->
+    <section class="col-left">
+      <div class="alert-banner level-blue" id="alertBanner">
+        <div class="alert-left">
+          <div class="alert-dot" id="alertDot" style="background:#3b82f6;color:#3b82f6;"></div>
+          <div>
+            <div class="alert-title" id="alertTitle">正在加载街区演示画面...</div>
+            <div class="alert-hint" id="alertHint">点击下方现成街景照片，或右上角“上传照片”立刻开始数人数</div>
+          </div>
+        </div>
+        <div class="advisory-tag">⚠️ 仅作提醒 · 需人工确认</div>
+      </div>
+
+      <div class="card">
+        <div class="canvas-toolbar">
+          <div class="tool-group">
+            <button class="btn sm primary" id="playSeqBtn">▶ 自动演示人流变化</button>
+            <button class="btn sm active" id="modeViewBtn">🖱️ 浏览</button>
+            <button class="btn sm" id="modeZoneBtn">⬟ 画监控区域</button>
+            <button class="btn sm" id="modeGateBtn">⇄ 画进出门线</button>
+            <button class="btn sm" id="resetShapesBtn">↺ 恢复默认</button>
+          </div>
+          <div class="tool-group">
+            <label class="toggle-chip"><input type="checkbox" id="toggleHeatmap" checked /> 热力图</label>
+            <label class="toggle-chip">深浅 <input type="range" id="heatmapOpacity" min="0.2" max="1" step="0.05" value="0.72" style="width:56px;" /></label>
+            <label class="toggle-chip"><input type="checkbox" id="toggleZones" checked /> 区域框</label>
+            <label class="toggle-chip"><input type="checkbox" id="toggleGates" checked /> 进出门线</label>
+            <label class="toggle-chip" style="display:none;"><input type="checkbox" id="togglePoints" /> 匿名点位</label>
+          </div>
+        </div>
+
+        <div class="stage-wrap" id="stageWrap">
+          <canvas id="sceneCanvas" width="960" height="600"></canvas>
+          <div class="canvas-badge-tl tabular" id="canvasMeta">💡 直接把本地照片拖到这里就能马上测试</div>
+          <div class="canvas-legend" id="heatmapLegend">
+            <span>人少</span>
+            <div class="legend-bar"></div>
+            <span>很挤</span>
+          </div>
+          <div class="loading-overlay" id="loadingOverlay">⚡ 正在本地离线数人数，请稍候...</div>
+        </div>
+
+        <div class="draw-tip" id="drawTip">
+          <span id="drawTipText">在图片上点 3 个以上的角围出区域，再点右边“画好了”</span>
+          <div style="display:flex;gap:6px;">
+            <button class="btn sm primary" id="finishDrawBtn">✅ 画好了</button>
+            <button class="btn sm" id="cancelDrawBtn">取消</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">🖼️ 一键切换演示场景 <span class="muted" id="datasetLicenseLabel" style="font-weight:400;font-size:11.5px;"></span></div>
+          <div class="gt-input-bar" title="验收测试时可填入该图的真实人数，系统自动算出误差">
+            <span>核对真实人数(选填):</span>
+            <input type="number" id="gtInput" min="1" placeholder="填入人数" />
+          </div>
+        </div>
+        <div class="scenario-tabs" id="scenarioTabs"></div>
+        <div class="frame-strip" id="frameStrip"></div>
+      </div>
+    </section>
+
+    <!-- Right Column -->
+    <section class="col-right">
+      <div class="card">
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-label"><span>画面总人数</span><span id="gtEvalBadge"></span></div>
+            <div class="kpi-val tabular" id="kpiTotalCount">--</div>
+            <div class="kpi-sub tabular" id="kpiTotalSub">本地离线识别</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label"><span>最挤区域密度</span><span id="kpiLevelMini"></span></div>
+            <div class="kpi-val tabular" id="kpiMaxDensity">--</div>
+            <div class="kpi-sub tabular" id="kpiAvgDensity">平均 -- 人/㎡</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label"><span>出入口进出人数</span><span class="muted" id="kpiGateMode" style="font-size:11px;">--</span></div>
+            <div class="kpi-val tabular" id="kpiGateFlow" style="font-size:22px;">进 0 / 出 0</div>
+            <div class="kpi-sub tabular" id="kpiGateSub">门口附近 0 人</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label"><span>处理速度</span><span class="gt-badge pass" id="kpiSpeedBadge">≤1秒 达标</span></div>
+            <div class="kpi-val tabular" id="kpiLatency">-- ms</div>
+            <div class="kpi-sub tabular" id="kpiLatencySub">本地秒出结果</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">🚦 预警标准设置（改完立刻生效）</div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select id="metricModeSelect" style="padding:4px 8px;font-size:12px;">
+              <option value="density">按拥挤度（人/㎡）</option>
+              <option value="count">按总人数（人）</option>
+            </select>
+            <button class="btn sm" id="resetThBtn">恢复默认</button>
+          </div>
+        </div>
+        <div class="th-grid">
+          <div class="th-cell blue">
+            <label style="color:#60a5fa;">🔵 蓝色提醒</label>
+            <input type="number" step="0.1" min="0" id="thBlue" value="0.3" class="tabular" />
+          </div>
+          <div class="th-cell yellow">
+            <label style="color:#facc15;">🟡 黄色关注</label>
+            <input type="number" step="0.1" min="0" id="thYellow" value="1.0" class="tabular" />
+          </div>
+          <div class="th-cell orange">
+            <label style="color:#fb923c;">🟠 橙色较挤</label>
+            <input type="number" step="0.1" min="0" id="thOrange" value="2.0" class="tabular" />
+          </div>
+          <div class="th-cell red">
+            <label style="color:#f87171;">🔴 红色很挤</label>
+            <input type="number" step="0.1" min="0" id="thRed" value="3.0" class="tabular" />
+          </div>
+        </div>
+        <div class="gauge-track" id="gaugeTrack">
+          <div class="gauge-seg" style="width:20%;background:#10b981;border-radius:6px 0 0 6px;"></div>
+          <div class="gauge-seg" style="width:20%;background:#3b82f6;"></div>
+          <div class="gauge-seg" style="width:20%;background:#eab308;"></div>
+          <div class="gauge-seg" style="width:20%;background:#f97316;"></div>
+          <div class="gauge-seg" style="width:20%;background:#ef4444;border-radius:0 6px 6px 0;"></div>
+          <div class="gauge-pointer" id="gaugePointer" style="left:10%;"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);" id="thErrorHint">
+          <span>把红色数字调小，可立即测试红灯报警</span>
+          <span class="tabular" id="currentMetricReadout">当前：--</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">📈 未来 10 分钟会不会更挤？</div>
+          <span class="pill info tabular" id="trendBadge" style="font-size:11.5px;padding:3px 9px;">计算中</span>
+        </div>
+        <div class="chart-box">
+          <svg id="forecastSvg" viewBox="0 0 420 175" preserveAspectRatio="none"></svg>
+        </div>
+        <div class="forecast-summary" id="forecastSummary">点击左侧“▶ 自动演示人流变化”即可看到未来 10 分钟趋势线。</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">👮 人工复核确认（必须由人判断）</div>
+          <span class="muted" style="font-size:12px;" id="reviewCountLabel">0 条记录</span>
+        </div>
+        <div class="review-disclaimer">
+          系统只负责数人和发提醒，不会自动下结论或自动派警，请值班人员看图后点击下方按钮确认。
+        </div>
+        <div class="review-form">
+          <div class="review-inputs">
+            <input type="text" id="reviewerInput" value="值班民警01" placeholder="复核人姓名" />
+            <input type="text" id="reviewNoteInput" placeholder="简短备注（选填，例如：已安排现场疏导）" />
+          </div>
+          <div class="review-btns">
+            <button class="btn sm primary" data-decision="confirmed">✅ 确认较挤</button>
+            <button class="btn sm" data-decision="dispatched_manual_check">👀 派人去看看</button>
+            <button class="btn sm danger" data-decision="false_positive">✕ 误报忽略</button>
+          </div>
+        </div>
+        <div class="review-log" id="reviewLog"></div>
+
+        <details class="adv-box">
+          <summary>🔧 查看 / 修改各区域面积与进出门线 <span>展开 ▾</span></summary>
+          <div class="entity-list" id="zoneList"></div>
+          <div class="entity-list" id="gateList" style="margin-top:8px;"></div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/static/src/main.js"></script>
+</body>
+</html>

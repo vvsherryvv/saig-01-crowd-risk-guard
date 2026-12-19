@@ -12,4 +12,4 @@ echo "  访问地址: http://127.0.0.1:${PORT}"
 echo "  合规声明: 100%本地离线 | 零人脸识别 | 人工复核提示制"
 echo "=================================================="
 
-exec .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port "${PORT}"
+exec .venv/bin/uvicorn backend.app.main:app --host 127.0.0.1 --port "${PORT}"

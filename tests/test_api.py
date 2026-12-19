@@ -1,11 +1,13 @@
 """End-to-end automated verification for #01 大客流风险识别与预警."""
+
 import json
-from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from app.engine import classify_alert, evaluate_gates, forecast_10min
-from app.main import app
+from backend.app.algorithms.forecast import forecast_10min
+from backend.app.algorithms.gates import evaluate_gates
+from backend.app.algorithms.risk import classify_alert
+from backend.app.main import app
 
 
 def test_four_level_alert_thresholds():
@@ -20,7 +22,15 @@ def test_four_level_alert_thresholds():
 
 
 def test_gate_line_crossing_in_and_out():
-    gates = [{"id": "g1", "name": "南入口", "p1": [0.1, 0.5], "p2": [0.9, 0.5], "in_side": "up"}]
+    gates = [
+        {
+            "id": "g1",
+            "name": "南入口",
+            "p1": [0.1, 0.5],
+            "p2": [0.9, 0.5],
+            "in_side": "up",
+        }
+    ]
     # Point 1 crosses from y=0.58 -> y=0.44 (IN), Point 2 crosses from y=0.45 -> y=0.56 (OUT)
     prev_pts = [[0.30, 0.58], [0.70, 0.45]]
     curr_pts = [[0.31, 0.44], [0.71, 0.56]]
@@ -39,7 +49,13 @@ def test_forecast_10min_rising_eta():
         {"t_min": 6, "count": 88},
     ]
     th = {"blue": 0.3, "yellow": 1.0, "orange": 2.0, "red": 3.0}
-    fc = forecast_10min(history, current_count=88, total_area_m2=50.0, thresholds=th, metric_mode="density")
+    fc = forecast_10min(
+        history,
+        current_count=88,
+        total_area_m2=50.0,
+        thresholds=th,
+        metric_mode="density",
+    )
     assert fc["mode"] == "timeseries_fit"
     assert fc["slope_per_min"] > 5.0
     assert len(fc["points"]) == 5
@@ -47,7 +63,7 @@ def test_forecast_10min_rising_eta():
     assert fc["eta_red_min"] is not None
 
 
-def test_api_end_to_end_accuracy_speed_and_compliance():
+def test_api_end_to_end_accuracy_speed_and_compliance(isolate_history):
     with TestClient(app) as client:
         st = client.get("/api/status").json()
         assert st["offline_mode"] is True
@@ -69,7 +85,9 @@ def test_api_end_to_end_accuracy_speed_and_compliance():
                     "metric_mode": "density",
                     "zones_json": json.dumps(shb_sc["default_zones"]),
                     "gates_json": json.dumps(shb_sc["default_gates"]),
-                    "thresholds_json": json.dumps({"blue": 0.3, "yellow": 1.0, "orange": 2.0, "red": 3.0}),
+                    "thresholds_json": json.dumps(
+                        {"blue": 0.3, "yellow": 1.0, "orange": 2.0, "red": 3.0}
+                    ),
                     "ground_truth": str(fr["ground_truth"]),
                 },
             )

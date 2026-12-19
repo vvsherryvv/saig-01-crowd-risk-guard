@@ -1,6 +1,45 @@
-# #01 大客流风险识别与预警辅助平台（端侧离线工程版）
+# 01 · 大客流风险识别与预警
 
-> 统一平台总控与多视角评测仓库：[saig-workbench](https://github.com/vvsherryvv/saig-workbench) ｜ 支持 12 路全天候监控视频流（含 C10–C12 雨雪天气）实时抽帧接入（CUHK Mall + Intel IoT DevKit）与内网 RTSP 无缝切换。
+从单帧密度图估计区域人数，结合出入口流向和历史计数给出风险级别及十分钟趋势。
+
+[源码导读](#源码导读) · [系统架构](docs/ARCHITECTURE.md) · [接口与复测](docs/verification.md) · [样例数据](sample_data/) · [交付材料](deliverables/) · [模型清单](models/README.md)
+
+![大客流风险识别与预警演示](deliverables/screenshots/01_bagong_street_orange_heatmap.png)
+
+## 源码导读
+
+| 环节 | 实现 |
+| --- | --- |
+| 密度回归 | [`backend/app/algorithms/dm_count.py`](backend/app/algorithms/dm_count.py) |
+| 区域风险 | [`backend/app/algorithms/risk.py`](backend/app/algorithms/risk.py) |
+| 进出计数 | [`backend/app/algorithms/gates.py`](backend/app/algorithms/gates.py) |
+| 趋势预测 | [`backend/app/algorithms/forecast.py`](backend/app/algorithms/forecast.py) |
+| 推理与缓存 | [`backend/app/services/crowd.py`](backend/app/services/crowd.py) |
+| 前端交互 | [`frontend/src/views/dashboard.js`](frontend/src/views/dashboard.js) |
+| 回归测试 | [`tests/test_api.py`](tests/test_api.py) |
+
+[后端入口](backend/app/main.py) 负责组装 FastAPI 服务。浏览器从 [前端入口](frontend/src/main.js) 加载交互逻辑，沿用 `/static` 资源地址，无需额外启动前端服务器。
+
+遮挡、区域面积设置和透视都会影响密度估计。
+
+## 本地运行
+
+建议使用 Python 3.12 和 Node.js 22。请在仓库根目录运行命令。模型权重未随 Git 源码分发，放在 `models/` 下。通过 `bash scripts/download_models.sh` 准备密度回归和检测权重。
+
+```bash
+make install
+make dev
+```
+
+打开 [本地页面](http://127.0.0.1:8010/)。环境已就绪时可直接 `bash start.sh`。端口可通过 `PORT` 修改。
+
+## 验证
+
+- `make lint` 检查 Python 与 JavaScript 语法。
+- `make test` 执行测试。[GitHub Actions](.github/workflows/ci.yml) 只运行无需模型的检查。
+- `make benchmark` 复测本题。需要在 data_cache 放置公开评测集，样例接口测试可单独运行。
+
+详见 [接口、评测条件与部署](docs/verification.md) 和 [开源许可](LICENSE)。
 
 ## 工程研发路线：场景 → 选型 → 多视角评测 → 实测指标
 
@@ -19,32 +58,10 @@
 | YOLO11m | 目标检测 | 82.22 | 56.78% | 12.5% | 9.67 | 39.9 / 46.6 ms |
 
 - **选型结论**：高空拥挤视角下，即便最新 `YOLO26m` 也会因重度遮挡导致 **>58%** 漏计；`DM-Count` 密度图积分不仅把街道误差压至 **5.45%（≤10% 达标）**、提供通用 `QNRF`（室内通道 MAE 3.70）与街景 `SHB` 双权重切换，而且**不输出人脸或个体特征**，从架构层杜绝隐私红线风险。
-- **评测复现**：在总控仓库执行 `cd workbench && make eval` 即可在 **ShanghaiTech Part B（学术公开）+ CUHK Mall（学术公开）** 上一键复现上表，雨雾退化测试执行 `PYTHONPATH=. python scripts/weather_test.py`（模拟雾化图平均误差由 54.49% 降至 5.11%）。
+- **评测复现**：在总控仓库执行 `cd workbench && make eval` 即可在 **ShanghaiTech Part B（学术公开）+ CUHK Mall（学术公开）** 上一键复现上表，雨雾退化测试执行 `PYTHONPATH=. python evaluation/weather_test.py`（模拟雾化图平均误差由 54.49% 降至 5.11%）。
 
 
-### 4. 工程目录结构与自动化验证
-- **声明式配置**：[`configs/edge_config.yaml`](configs/edge_config.yaml)（集中管理模型、阈值与合规红线）
-- **架构与选型文档**：[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)（含 Mermaid 架构图、ADR 选型记录与端侧实测指标）
-- **自动化测试与 CI**：[`tests/`](tests/) + [`.github/workflows/ci.yml`](.github/workflows/ci.yml) + [`Makefile`](Makefile) + [`pyproject.toml`](pyproject.toml)，执行 `make check` 一键完成语法检查、合规红线校验与端侧接口测试
-- **全天候监控流**：已接入总控工作台 **12 路 3 秒循环监控流**（`C01–C09` 对应 `#01–#09` 阳性样例流 + `C10–C12` 雨雾/大雪恶劣天气流），支持内网 `rtsp://` 零代码替换
 
-```text
-crowd-risk-guard/
-├── .github/workflows/ci.yml   # GitHub Actions 语法与合规红线 CI
-├── app/                       # FastAPI 端侧服务与 DM-Count 密度回归引擎
-├── configs/edge_config.yaml   # 模型、四级预警阈值与合规红线配置
-├── docs/ARCHITECTURE.md       # 端侧架构图、ADR 选型与实测指标
-├── models/README.md           # DM-Count (SHB/QNRF) 模型清单与许可说明
-├── sample_data/               # 公开数据集与合规雨雪演练样图
-├── scripts/                   # 离线评测与雨雾对比度退化测试脚本
-├── static/                    # 零外部 CDN 值班界面
-├── tests/                     # API、阈值校验与合规自动化测试
-├── Dockerfile                 # 端侧容器镜像定义
-├── Makefile                   # make run / lint / test / check
-└── pyproject.toml             # 项目元数据与 pytest 配置
-```
-
----
 
 ## 大雪演练
 
@@ -59,7 +76,7 @@ crowd-risk-guard/
 采用 DM-Count SHB。增强时恢复对比度，平均原方向和水平翻转后映射回原坐标的两张密度图。
 从 ShanghaiTech Part B 测试集按文件名排序等距取 30 张，按图平均相对误差越低越好。清晰图 4.89% → 6.51%，模拟雾化图 54.49% → 5.11%。雾化增强后引擎耗时中位数 245 ms，不含门线跟踪。观测不足 1 分钟时不外推短时变化。
 
-在项目目录激活环境，准备好 data_cache 中对应公开数据后运行 `PYTHONPATH=. python scripts/weather_test.py`。同一批图按原图 35% 加 RGB(230,230,230) 65% 模拟均匀雾化，比较增强关闭和开启。结果只反映此项对比度测试，不能代表真实雨雪、遮挡或未知视频。耗时为本机 MPS 测量，不含浏览器解码和网络。
+在项目目录激活环境，准备好 data_cache 中对应公开数据后运行 `PYTHONPATH=. python evaluation/weather_test.py`。同一批图按原图 35% 加 RGB(230,230,230) 65% 模拟均匀雾化，比较增强关闭和开启。结果只反映此项对比度测试，不能代表真实雨雪、遮挡或未知视频。耗时为本机 MPS 测量，不含浏览器解码和网络。
 
 [查看雨雾演示截图](deliverables/雨雾增强.png)
 
@@ -70,7 +87,7 @@ crowd-risk-guard/
 
 1. **零人脸识别 / 零身份信息**：系统仅运行人群密度图回归（DM-Count）与纯坐标行人质心提取，不加载任何人脸检测、人脸识别、ReID 或身份比对模块，不输出也不存储任何个人身份特征。
 2. **严格辅助提示与人工复核制**：所有蓝/黄/橙/红预警均明确标注“辅助提示 · 待人工复核”，内置**人工复核确认台账**（支持确认提示 / 转人工现场核查 / 标注误报及留痕备注），系统不作自动定性、不作自动处置。
-3. **100% 本地离线运行**：所有模型权重（`models/`）、前端静态资源（`static/`，无外部 CDN）与演练数据均本地化打包，运行时强制 `ULTRALYTICS_OFFLINE=1`，不向任何第三方云端接口上传图片。
+3. **100% 本地离线运行**：所有模型权重（`models/`）、前端静态资源（`frontend/`，无外部 CDN）与演练数据均本地化打包，运行时强制 `ULTRALYTICS_OFFLINE=1`，不向任何第三方云端接口上传图片。
 
 ---
 
@@ -98,41 +115,6 @@ crowd-risk-guard/
 
 ---
 
-## 快速启动（本地一键运行）
-
-### 方式一：直接使用已配置好的本地环境（推荐）
-
-```bash
-cd crowd-risk-guard
-./start.sh
-```
-
-启动后在浏览器访问：**`http://127.0.0.1:8010`**（默认端口 `8010`，可通过 `PORT=8080 ./start.sh` 修改）。
-
-### 方式二：从零创建离线 Python 环境
-
-```bash
-cd crowd-risk-guard
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-./start.sh
-```
-
-> **离线迁移说明**：将整个 `crowd-risk-guard/` 目录（含 `models/DM-Count_QNRF.pth`、`models/DM-Count_SHB.pth`、`models/DM-Count_SHA.pth`、`models/yolo11m.pt` 及 `sample_data/`）拷贝至内网/断网机器即可直接运行，**无需联网下载任何模型或前端资源**。
-
-### 方式三：Docker 本地镜像部署
-
-```bash
-cd crowd-risk-guard
-docker build -t crowd-risk-guard:local .
-docker run --rm -p 8010:8010 --network host crowd-risk-guard:local
-```
-
-（断网验收时可使用 `docker save crowd-risk-guard:local -o crowd-risk-guard.tar` 导出离线镜像包。）
-
----
-
 ## 自测与验收命令
 
 ```bash
@@ -141,32 +123,7 @@ cd crowd-risk-guard
 .venv/bin/pytest -v
 
 # 2. 复现公开数据集大样本精度与速度基准评测（需 data_cache/ 中的原始公开集）
-.venv/bin/python scripts/benchmark.py
-```
-
----
-
-## 目录结构
-
-```text
-crowd-risk-guard/
-├── app/
-│   ├── engine.py            # 离线视觉引擎（DM-Count 密度图、ROI 积分、热力图、匿名越线、10 分钟趋势）
-│   └── main.py              # FastAPI 离线服务（分析、毫秒重算、场景接口、人工复核台账）
-├── static/                  # 100% 本地前端看板（无任何外链/CDN）
-│   ├── index.html
-│   ├── styles.css
-│   └── app.js
-├── models/                  # 本地离线权重（DM-Count QNRF/SHB/SHA + YOLO11m）
-├── sample_data/             # 精选公开数据集演练样例与 manifest.json
-├── deliverables/
-│   ├── 一页说明_模型许可证与准确率自测.md
-│   └── screenshots/         # 5 张关键验收截图
-├── tests/test_api.py        # 端到端自动化验证测试
-├── scripts/benchmark.py     # 公开数据集精度与速度基准脚本
-├── start.sh                 # 一键离线启动脚本
-├── requirements.txt         # Python 依赖清单
-└── Dockerfile               # 本地容器镜像构建文件
+.venv/bin/python evaluation/benchmark.py
 ```
 
 ---
