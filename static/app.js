@@ -804,19 +804,19 @@
     banner.className = `alert-banner level-${alert.code}`;
     $("alertDot").style.background = alert.color;
     $("alertDot").style.color = alert.color;
-    $("alertTitle").textContent = `${alert.label}  ·  全域约 ${d.total_count_int} 人 / 最高密度 ${d.max_zone_density} 人/㎡`;
+    $("alertTitle").textContent = `${alert.label} · 约 ${d.total_count_int} 人 · 最挤 ${d.max_zone_density}\u00A0人/㎡`;
     $("alertHint").textContent = alert.hint;
 
     // 2. Canvas Meta
-    $("canvasMeta").textContent = `${state.currentSourceName || d.source_name || "当前画面"} · ${d.image_size.width}×${d.image_size.height} · ${d.model_name}`;
+    $("canvasMeta").textContent = `${state.currentSourceName || d.source_name || "当前画面"} · ${d.image_size.width}×${d.image_size.height}`;
 
     // 3. KPI Cards
     $("kpiTotalCount").textContent = `${d.total_count_int} 人`;
-    $("kpiTotalSub").textContent = `精确估值 ${d.total_count} · ${d.model_id.toUpperCase()}`;
+    $("kpiTotalSub").textContent = `系统估算 ${d.total_count} 人 · 本地离线`;
 
     if (d.ground_truth_eval) {
       const ge = d.ground_truth_eval;
-      $("gtEvalBadge").innerHTML = `<span class="gt-badge ${ge.within_10pct ? "pass" : "warn"}">GT ${ge.ground_truth} · 误差 ${ge.pct_error}%</span>`;
+      $("gtEvalBadge").innerHTML = `<span class="gt-badge ${ge.within_10pct ? "pass" : "warn"}">实数${ge.ground_truth} · 误差${ge.pct_error}%</span>`;
     } else {
       $("gtEvalBadge").innerHTML = "";
     }
@@ -836,9 +836,9 @@
       $("kpiGateFlow").textContent = `进 +${state.sessionGateTotals.in} / 出 -${state.sessionGateTotals.out}`;
       $("kpiGateSub").textContent = `净流入 ${net >= 0 ? "+" : ""}${net} 人 · 门区当前 ${totalBuf} 人`;
     } else if (g0) {
-      $("kpiGateMode").textContent = "单帧门区快照";
-      $("kpiGateFlow").textContent = `门区 ${totalBuf} 人`;
-      $("kpiGateSub").textContent = `内侧 ${g0.buffer_in_side} 人 / 外侧 ${g0.buffer_out_side} 人（连续帧可测越线）`;
+      $("kpiGateMode").textContent = "当前门区";
+      $("kpiGateFlow").textContent = `门口 ${totalBuf} 人`;
+      $("kpiGateSub").textContent = `门内 ${g0.buffer_in_side} 人 / 门外 ${g0.buffer_out_side} 人（点“自动演示”看进出）`;
     } else {
       $("kpiGateMode").textContent = "未设通道线";
       $("kpiGateFlow").textContent = "--";
@@ -848,7 +848,7 @@
     // Timing
     const t = d.timing || {};
     $("kpiLatency").textContent = `${t.total_ms ?? t.inference_ms ?? "--"} ms`;
-    $("kpiLatencySub").textContent = `模型推理 ${t.inference_ms ?? "--"} ms · 100% 本地离线`;
+    $("kpiLatencySub").textContent = `本机离线识别 · 用时 ${((t.inference_ms ?? 0) / 1000).toFixed(2)} 秒`;
     const speedOk = t.under_1s !== false;
     $("kpiSpeedBadge").className = `gt-badge ${speedOk ? "pass" : "warn"}`;
     $("kpiSpeedBadge").textContent = speedOk ? "≤1s 达标" : "超时警告";
