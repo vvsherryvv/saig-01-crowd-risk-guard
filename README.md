@@ -1,6 +1,6 @@
 # #01 大客流风险识别与预警辅助平台（端侧离线工程版）
 
-> 统一平台总控与多视角评测仓库：[saig-workbench](https://github.com/vvsherryvv/saig-workbench) ｜ 支持 4 路公开监控视频流实时抽帧接入（CUHK Mall + Intel IoT DevKit）与内网 RTSP 无缝切换。
+> 统一平台总控与多视角评测仓库：[saig-workbench](https://github.com/vvsherryvv/saig-workbench) ｜ 支持 12 路全天候监控视频流（含 C10–C12 雨雪天气）实时抽帧接入（CUHK Mall + Intel IoT DevKit）与内网 RTSP 无缝切换。
 
 ## 工程研发路线：场景 → 选型 → 多视角评测 → 实测指标
 
@@ -20,6 +20,13 @@
 
 - **选型结论**：高空拥挤视角下，即便最新 `YOLO26m` 也会因重度遮挡导致 **>58%** 漏计；`DM-Count` 密度图积分不仅把街道误差压至 **5.45%（≤10% 达标）**、提供通用 `QNRF`（室内通道 MAE 3.70）与街景 `SHB` 双权重切换，而且**不输出人脸或个体特征**，从架构层杜绝隐私红线风险。
 - **评测复现**：在总控仓库执行 `cd workbench && make eval` 即可在 **ShanghaiTech Part B（学术公开）+ CUHK Mall（学术公开）** 上一键复现上表，雨雾退化测试执行 `PYTHONPATH=. python scripts/weather_test.py`（模拟雾化图平均误差由 54.49% 降至 5.11%）。
+
+
+### 4. 工程目录结构与自动化验证
+- **声明式配置**：[`configs/edge_config.yaml`](configs/edge_config.yaml)（集中管理模型、阈值与合规红线）
+- **架构与选型文档**：[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)（含 Mermaid 架构图、ADR 选型记录与端侧实测指标）
+- **自动化测试与 CI**：[`tests/`](tests/) + [`.github/workflows/ci.yml`](.github/workflows/ci.yml) + [`Makefile`](Makefile) + [`pyproject.toml`](pyproject.toml)，执行 `make check` 一键完成语法检查、合规红线校验与端侧接口测试
+- **全天候监控流**：已接入总控工作台 **12 路 3 秒循环监控流**（`C01–C09` 对应 `#01–#09` 阳性样例流 + `C10–C12` 雨雾/大雪恶劣天气流），支持内网 `rtsp://` 零代码替换
 
 ---
 

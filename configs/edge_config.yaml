@@ -1,0 +1,21 @@
+# #01 大客流风险识别与预警 · 端侧声明式配置
+module:
+  id: "01"
+  name: "crowd-risk-guard"
+  port: 8010
+  default_camera: "C01"
+model:
+  default_id: "dm_shb"
+  candidates: ["dm_shb", "dm_qnrf"]
+  device: "auto" # mps -> cuda -> cpu
+thresholds:
+  blue_max: 0.40
+  yellow_max: 0.80
+  orange_max: 1.20
+  red_min: 1.20
+compliance:
+  offline_only: true
+  face_recognition: false
+  plate_recognition: false
+  auto_enforcement: false
+  human_review_required: true
